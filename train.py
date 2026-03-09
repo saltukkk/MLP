@@ -82,11 +82,8 @@ def train_one_epoch(model: MLP, loader: DataLoader, optimizer: torch.optim.Adam,
         
         # Apply L1 regularization manually if selected
         if train_cfg.regula == "L1":
-            reg_loss = 0.0
-            for name, param in model.named_parameters():
-                if "bias" not in name:
-                    reg_loss += param.abs().sum()
-            loss = loss + train_cfg.regula_coeff * reg_loss
+            l1_penalty = sum(p.abs().sum() for p in model.parameters())
+            loss = loss + train_cfg.regula_coeff * l1_penalty
         
         loss.backward()
         optimizer.step()
