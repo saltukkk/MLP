@@ -82,8 +82,11 @@ def train_one_epoch(model: MLP, loader: DataLoader, optimizer: torch.optim.Adam,
         
         # Apply L1 regularization manually if selected
         if train_cfg.regula == "L1":
-            l1_penalty = sum(p.abs().sum() for p in model.parameters())
-            loss = loss + train_cfg.regula_coeff * l1_penalty
+            reg_loss = 0.0
+            for name, param in model.named_parameters():
+                if "bias" not in name:
+                    reg_loss += param.abs().sum()
+            loss = loss + train_cfg.regula_coeff * reg_loss
         
         loss.backward()
         optimizer.step()
@@ -130,9 +133,10 @@ def run_training(model: MLP, params: Params, device: torch.device) -> None:
 
     train_loader, val_loader = get_loaders(data_cfg)
     criterion = nn.CrossEntropyLoss()
-    optimizer = torch.optim.Adam(model.parameters(),
-                                 lr=train_cfg.learning_rate,
-                                 weight_decay=train_cfg.weight_decay)
+    if train_cfg.regula == "L2":
+        optimizer = torch.optim.Adam(model.parameters(), lr=train_cfg.learning_rate, weight_decay=train_cfg.regula_coeff)
+    else:
+        optimizer = torch.optim.Adam(model.parameters(), lr=train_cfg.learning_rate)
     
     schedular = torch.optim.lr_scheduler.StepLR(
         optimizer, step_size=train_cfg.lr_step, gamma=train_cfg.lr_gamma
